@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "checks": [
+    "Existing home page contains the system status widget",
+    "Checks reflect a license created in the existing inventory page",
+    "Six live HTTP checks pass without modifying records or signing out",
+    "Actual saved load results and current CRUD audit appear inside the project",
+    "Report opens inline while the project navigation and session stay active",
+    "Integrated system checks render at a 390-pixel viewport",
+    "Deleting the inventory record updates the same live count",
+    "Viewer can check shared records while administrator audit stays hidden",
+    "Original file entry point checks its actual browser records"
+  ],
+  "javascript_errors": []
+}

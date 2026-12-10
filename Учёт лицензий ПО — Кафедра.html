@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Учёт лицензий ПО — Кафедра</title>
+<style>
+:root{--bg:#eef3f3;--card:#fff;--text:#18272b;--muted:#6a7c80;--line:#d6e0e1;--side:#10302f;--accent:#0f9d8a;--ok:#1b8a52;--warn:#c27a00;--bad:#c93a3a;--okbg:#dff3e8;--warnbg:#fdf0d4;--badbg:#fbe0e0;--grey:#e4eaeb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1b;--card:#172426;--text:#e3eeee;--muted:#8fa5a8;--line:#2a3d40;--side:#0a1415;--accent:#2fc4ae;--ok:#58d08e;--warn:#f0b33f;--bad:#f27b7b;--okbg:#17372a;--warnbg:#3b2e10;--badbg:#3d1c1c;--grey:#243436;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a1b;--card:#172426;--text:#e3eeee;--muted:#8fa5a8;--line:#2a3d40;--side:#0a1415;--accent:#2fc4ae;--ok:#58d08e;--warn:#f0b33f;--bad:#f27b7b;--okbg:#17372a;--warnbg:#3b2e10;--badbg:#3d1c1c;--grey:#243436;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;font-size:15px}
+input,select{padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;max-width:100%}
+.btn{padding:9px 16px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;font-size:14px;font-weight:600}
+.btn.red{background:var(--bad)}
+.btn.small{padding:5px 10px;font-size:12px}
+.hide{display:none!important}
+/* --- вход --- */
+#auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(135deg,var(--side),#176b63)}
+.box{background:var(--card);border-radius:16px;padding:26px;width:100%;max-width:380px}
+.box h1{margin:0 0 4px;font-size:22px}
+.box p{margin:0 0 16px;color:var(--muted);font-size:13px}
+.box input{width:100%;margin-bottom:10px}
+.switch{display:flex;gap:6px;margin-bottom:14px}
+.switch button{flex:1;padding:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;cursor:pointer}
+.switch button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#authErr{color:var(--bad);font-size:13px;min-height:18px;margin-bottom:6px}
+.hint{font-size:12px;color:var(--muted);margin-top:10px}
+/* --- приложение --- */
+#app{display:flex;min-height:100vh}
+aside{width:220px;background:var(--side);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+aside h2{font-size:16px;margin:0 0 14px 8px}
+aside button.nav{background:none;border:0;color:#b9d3d0;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+aside button.nav.on{background:var(--accent);color:#fff}
+.user{margin-top:auto;font-size:13px;padding:8px;color:#b9d3d0}
+main{flex:1;padding:20px;min-width:0}
+main h1{margin:0 0 14px;font-size:22px}
+@media(max-width:760px){#app{flex-direction:column}aside{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center}aside h2{width:100%;margin-bottom:4px}.user{margin:0 0 0 auto}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:26px}
+.kpi span{color:var(--muted);font-size:13px}
+.kpi.w{border-left-color:var(--warn)}.kpi.r{border-left-color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
+.tag{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.tag.ok{background:var(--okbg);color:var(--ok)}
+.tag.warn{background:var(--warnbg);color:var(--warn)}
+.tag.bad{background:var(--badbg);color:var(--bad)}
+.tag.grey{background:var(--grey);color:var(--muted)}
+.alert{padding:10px 12px;border-radius:8px;margin-bottom:8px;font-size:14px}
+.alert.warn{background:var(--warnbg);color:var(--warn)}
+.alert.bad{background:var(--badbg);color:var(--bad)}
+.alert.ok{background:var(--okbg);color:var(--ok)}
+.total{font-size:24px;font-weight:700;color:var(--accent)}
+.hero{background:linear-gradient(135deg,var(--side),#176b63);color:#fff;border-radius:14px;padding:26px;margin-bottom:14px}
+.hero h1{margin:0 0 6px}
+.hero p{margin:0;opacity:.9}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;text-align:left;color:var(--text);font-size:14px}
+.tile b{display:block;font-size:16px;margin-bottom:4px}
+.chat{height:320px;overflow-y:auto;padding:10px;background:var(--bg);border-radius:10px;margin-bottom:10px}
+.msg{max-width:80%;padding:9px 12px;border-radius:12px;margin-bottom:8px;font-size:14px;line-height:1.4}
+.msg.bot{background:var(--card);border:1px solid var(--line)}
+.msg.me{background:var(--accent);color:#fff;margin-left:auto}
+.insights{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}.insights .btn{margin-top:16px}.theme{background:transparent;border:1px solid #527572;color:#b9d3d0;border-radius:8px;padding:9px;cursor:pointer;margin-top:12px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}</style>
+<link rel="stylesheet" href="footer.css"><link rel="stylesheet" href="improvements.css"><link rel="stylesheet" href="lab8.css"><link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+
+<!-- Экран входа и регистрации -->
+<div id="auth">
+  <div class="box">
+    <h1>Учёт лицензий ПО</h1>
+    <p>АРМ кафедры: MATLAB, AutoCAD, Компас-3D и другое</p>
+    <div class="switch">
+      <button id="bLogin" class="on" onclick="setMode('login')">Вход</button>
+      <button id="bReg" onclick="setMode('reg')">Регистрация</button>
+    </div>
+    <input id="fName" class="hide" placeholder="ФИО (например, Иванов И.И.)">
+    <input id="fLogin" placeholder="Логин">
+    <input id="fPass" type="password" placeholder="Пароль (минимум 4 символа)">
+    <input id="fPass2" type="password" class="hide" placeholder="Повторите пароль">
+    <div id="authErr"></div>
+    <button class="btn" style="width:100%" id="authBtn" onclick="submitAuth()">Войти</button>
+    <div class="hint">Демо-доступ: логин <b>admin</b>, пароль <b>1234</b></div>
+  </div>
+</div>
+
+<!-- Основная программа -->
+<div id="app" class="hide">
+  <aside>
+    <h2>🗂 Лицензии ПО</h2>
+    <button class="nav on" id="n0" onclick="go(0)">Главная</button>
+    <button class="nav" id="n1" onclick="go(1)">Обзор</button>
+    <button class="nav" id="n2" onclick="go(2)">Лицензии</button>
+    <button class="nav" id="n3" onclick="go(3)">Установки</button>
+    <button class="nav" id="n4" onclick="go(4)">Бюджет</button>
+    <button class="nav" id="n5" onclick="go(5)">🤖 Ассистент</button>
+    <button class="nav" id="n6" onclick="go(6)">🧪 Контроль системы</button>
+    <button class="theme" onclick="toggleTheme()">◐ Сменить тему</button><button class="layout-toggle" id="layoutToggle" onclick="cycleLayout()" aria-label="Переключить режим отображения">Вид: Авто</button><div class="user"><span id="userName"></span><br><a href="#" onclick="logout();return false" style="color:#7fe0d0">Выйти</a></div>
+  </aside>
+  <main id="content"></main>
+</div>
+
+<script>
+// ---------- Данные ----------
+var db = { users: [], licenses: [], installs: [], warnDays: 60, budgetMonths: 12 };
+var page = 0;
+var me = "";
+var q = ""; // строка поиска по лицензиям
+var authMode = "login";
+var editingLicense = null;
+
+function save() { try { localStorage.setItem("lic_db", JSON.stringify(db)); } catch (e) {} }
+
+// Дата со смещением от сегодня (нужна для демо-данных, чтобы они всегда были актуальны)
+function dayOffset(n) {
+  var d = new Date(); d.setDate(d.getDate() + n);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function seed() {
+  db.users = [{ name: "Администратор кафедры", login: "admin", pass: hash("1234") }];
+  db.licenses = [
+    { id: 1, name: "MATLAB", type: "Подписка", total: 25, price: 150000, expires: dayOffset(20) },
+    { id: 2, name: "AutoCAD", type: "Подписка", total: 15, price: 280000, expires: dayOffset(75) },
+    { id: 3, name: "Компас-3D", type: "Бессрочная", total: 20, price: 95000, expires: "" },
+    { id: 4, name: "SolidWorks", type: "Подписка", total: 10, price: 320000, expires: dayOffset(-12) }
+  ];
+  db.installs = [
+    { id: 1, lic: 1, room: "101", count: 12 }, { id: 2, lic: 1, room: "214", count: 15 },
+    { id: 3, lic: 2, room: "101", count: 8 },  { id: 4, lic: 2, room: "305", count: 5 },
+    { id: 5, lic: 3, room: "214", count: 18 }, { id: 6, lic: 4, room: "305", count: 7 }
+  ];
+  save();
+}
+function load() {
+  try { var s = localStorage.getItem("lic_db"); if (s) { db = JSON.parse(s); return; } } catch (e) {}
+  seed();
+}
+
+// Простое "хэширование" пароля, чтобы он не лежал в открытом виде (для учебного проекта)
+function hash(s) {
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) % 4294967296;
+  return String(h);
+}
+function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+function money(n) { return Math.round(n).toLocaleString("ru-RU") + " ₸"; }
+function byId(id) { return document.getElementById(id); }
+
+// ---------- Вход и регистрация ----------
+function setMode(m) {
+  authMode = m;
+  var reg = m === "reg";
+  byId("bLogin").className = reg ? "" : "on";
+  byId("bReg").className = reg ? "on" : "";
+  byId("fName").classList.toggle("hide", !reg);
+  byId("fPass2").classList.toggle("hide", !reg);
+  byId("authBtn").textContent = reg ? "Зарегистрироваться" : "Войти";
+  byId("authErr").textContent = "";
+}
+function submitAuth() {
+  var login = byId("fLogin").value.trim();
+  var pass = byId("fPass").value;
+  var err = byId("authErr");
+  if (authMode === "login") {
+    var found = db.users.filter(function (u) { return u.login === login && u.pass === hash(pass); })[0];
+    if (!found) { err.textContent = "Неверный логин или пароль"; return; }
+    startSession(found.login);
+    return;
+  }
+  // регистрация
+  var name = byId("fName").value.trim();
+  if (!name || login.length < 3) { err.textContent = "Введите ФИО и логин (от 3 символов)"; return; }
+  if (pass.length < 4) { err.textContent = "Пароль слишком короткий"; return; }
+  if (pass !== byId("fPass2").value) { err.textContent = "Пароли не совпадают"; return; }
+  if (db.users.some(function (u) { return u.login === login; })) { err.textContent = "Такой логин уже занят"; return; }
+  db.users.push({ name: name, login: login, pass: hash(pass) });
+  save();
+  startSession(login);
+}
+function startSession(login) {
+  try { sessionStorage.setItem("lic_user", login); } catch (e) {}
+  showApp(login);
+}
+function showApp(login) {
+  var u = db.users.filter(function (x) { return x.login === login; })[0];
+  if (!u) return;
+  byId("userName").textContent = "👤 " + u.name;
+  me = u.name;
+  byId("auth").classList.add("hide");
+  byId("app").classList.remove("hide");
+  go(0);
+}
+function logout() {
+  try { sessionStorage.removeItem("lic_user"); } catch (e) {}
+  byId("app").classList.add("hide");
+  byId("auth").classList.remove("hide");
+  byId("fPass").value = "";
+}
+
+// ---------- Расчёты ----------
+// Сколько дней осталось до окончания (null, если лицензия бессрочная)
+function daysLeft(l) {
+  if (!l.expires) return null;
+  var today = new Date(), parts = l.expires.split("-").map(Number); return Math.round((Date.UTC(parts[0], parts[1] - 1, parts[2]) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+}
+// Сколько копий установлено в классах
+function installed(licId) {
+  var sum = 0;
+  db.installs.forEach(function (i) { if (i.lic === licId) sum += i.count; });
+  return sum;
+}
+function status(l) {
+  var d = daysLeft(l);
+  if (d === null) return { t: "Бессрочная", c: "grey" };
+  if (d < 0) return { t: "Истекла", c: "bad" };
+  if (d <= db.warnDays) return { t: "Скоро истекает", c: "warn" };
+  return { t: "Действует", c: "ok" };
+}
+
+// ---------- Страницы ----------
+function go(n) {
+  editingLicense = null;
+  page = n;
+  for (var i = 0; i <= 6; i++) byId("n" + i).classList.toggle("on", i === n);
+  render();
+}
+function render() {
+  var c = byId("content");
+  if (page === 0) c.innerHTML = pageHome();
+  if (page === 1) c.innerHTML = pageOverview();
+  if (page === 2) c.innerHTML = pageLicenses();
+  if (page === 3) c.innerHTML = pageInstalls();
+  if (page === 4) c.innerHTML = pageBudget();
+  if (page === 5) c.innerHTML = pageAssistant();
+  if (page === 6) c.innerHTML = pageLab8();
+  if (page === 6 && typeof mountProjectQuality === "function") mountProjectQuality();
+  var cb = byId("chatBox");
+  if (cb) cb.scrollTop = cb.scrollHeight; // прокрутка чата вниз
+}
+
+// 1. Обзор и предупреждения
+function pageOverview() {
+  var soon = 0, expired = 0, over = 0, alerts = "";
+  db.licenses.forEach(function (l) {
+    var d = daysLeft(l), inst = installed(l.id);
+    if (d !== null && d < 0) {
+      expired++;
+      alerts += '<div class="alert bad">❌ <b>' + esc(l.name) + "</b>: лицензия истекла " + (-d) + " дн. назад</div>";
+    } else if (d !== null && d <= db.warnDays) {
+      soon++;
+      alerts += '<div class="alert warn">⚠️ <b>' + esc(l.name) + "</b>: подписка закончится через " + d + " дн. (" + l.expires + ")</div>";
+    }
+    if (inst > l.total) {
+      over++;
+      alerts += '<div class="alert bad">🖥 <b>' + esc(l.name) + "</b>: установлено " + inst + " копий при " + l.total + " лицензиях (лишних: " + (inst - l.total) + ")</div>";
+    }
+  });
+  if (!alerts) alerts = '<div class="alert ok">✅ Проблем не найдено</div>';
+  return "<h1>Обзор</h1>" +
+    '<div class="cards">' +
+    '<div class="kpi"><b>' + db.licenses.length + "</b><span>видов ПО</span></div>" +
+    '<div class="kpi w"><b>' + soon + "</b><span>скоро истекают</span></div>" +
+    '<div class="kpi r"><b>' + expired + "</b><span>истекли</span></div>" +
+    '<div class="kpi r"><b>' + over + "</b><span>превышен лимит копий</span></div></div>" +
+    '<div class="card"><h3>Предупреждения</h3>' + alerts + "</div>" +
+    '<div class="card admin-only"><div class="row">Предупреждать за <input type="number" min="1" value="' + db.warnDays +
+    '" style="width:80px" onchange="db.warnDays=Math.min(3650,Math.max(1,Math.floor(Number(this.value)||60)));save();render()"> дней до окончания</div></div>';
+}
+
+// 2. Лицензии
+function addLicense() {
+  var name = byId("lName").value.trim();
+  var total = Number(byId("lTotal").value);
+  var price = Number(byId("lPrice").value);
+  var type = byId("lType").value;
+  var exp = byId("lExp").value;
+  if (!name || !Number.isSafeInteger(total) || total < 1 || !Number.isFinite(price) || price < 0 || byId("lPrice").value.trim() === "") { alert("Заполните название, количество и цену"); return; }
+  if (type === "Подписка" && !exp) { alert("Для подписки укажите дату окончания"); return; }
+  var id = db.licenses.reduce(function (m, l) { return Math.max(m, l.id); }, 0) + 1;
+  var record = { id: editingLicense === null ? id : editingLicense, name: name, type: type, total: total, price: price, expires: type === "Подписка" ? exp : "" };
+  if (editingLicense === null) db.licenses.push(record);
+  else db.licenses = db.licenses.map(function(l) { return l.id === editingLicense ? record : l; });
+  editingLicense = null;
+  save(); render();
+}
+function editLicense(id) {
+  var l = db.licenses.find(function(item) { return item.id === id; });
+  if (!l) return;
+  editingLicense = id;
+  byId("lName").value = l.name;
+  byId("lType").value = l.type;
+  byId("lTotal").value = l.total;
+  byId("lPrice").value = l.price;
+  byId("lExp").value = l.expires;
+  byId("licenseSubmit").textContent = "Сохранить";
+  byId("cancelEdit").classList.remove("hide");
+  byId("lName").focus();
+}
+function delLicense(id) {
+  if (!confirm("Удалить лицензию и её установки?")) return;
+  db.licenses = db.licenses.filter(function (l) { return l.id !== id; });
+  db.installs = db.installs.filter(function (i) { return i.lic !== id; });
+  save(); render();
+}
+function pageLicenses() {
+  var rows = "";
+  db.licenses.forEach(function (l) {
+    if (q && l.name.toLowerCase().indexOf(q) < 0) return; // фильтр поиска
+    var s = status(l), d = daysLeft(l);
+    rows += "<tr><td><b>" + esc(l.name) + "</b></td><td>" + l.type + "</td><td>" + installed(l.id) + " / " + l.total +
+      "</td><td>" + money(l.price) + "</td><td>" + (l.expires || "—") + "</td><td>" + (d === null ? "—" : d) +
+      '</td><td><span class="tag ' + s.c + '">' + s.t + '</span></td><td class="admin-only"><button class="btn small" onclick="editLicense(' + l.id + ')">Изменить</button> <button class="btn red small" onclick="delLicense(' + l.id + ')">Удалить</button></td></tr>';
+  });
+  return "<h1>Лицензии</h1>" + inventoryQualityLink() +
+    '<div class="card admin-only"><h3>Добавить ПО</h3><div class="row">' +
+    '<input id="lName" placeholder="Название ПО">' +
+    '<select id="lType"><option>Подписка</option><option>Бессрочная</option></select>' +
+    '<input id="lTotal" type="number" min="1" placeholder="Кол-во лицензий" style="width:140px">' +
+    '<input id="lPrice" type="number" min="0" placeholder="Цена за 1 шт, ₸" style="width:150px">' +
+    '<input id="lExp" type="date" title="Дата окончания">' +
+    '<button class="btn" id="licenseSubmit" onclick="addLicense()">Добавить</button><button class="btn hide" id="cancelEdit" onclick="editingLicense=null;render()">Отмена</button></div></div>' +
+    '<div class="card"><div class="row"><input placeholder="Поиск по названию" value="' + esc(q) + '" onchange="q=this.value.trim().toLowerCase();render()">' +
+    '<button class="btn small" onclick="downloadCsv()">Скачать CSV</button> <button class="btn small" onclick="copyCsv()">Скопировать таблицу</button></div></div>' +
+    '<div class="card wrap"><table><tr><th>ПО</th><th>Тип</th><th>Установлено / куплено</th><th>Цена</th><th>Окончание</th><th>Дней</th><th>Статус</th><th></th></tr>' +
+    (rows || '<tr><td colspan="8">Записей не найдено</td></tr>') + "</table></div>";
+}
+
+// 3. Установки по классам
+function addInstall() {
+  var lic = Number(byId("iLic").value);
+  var room = byId("iRoom").value.trim();
+  var count = Number(byId("iCount").value);
+  if (!db.licenses.some(function(l) { return l.id === lic; }) || !room || !Number.isSafeInteger(count) || count < 1) { alert("Выберите ПО, введите класс и количество"); return; }
+  var id = db.installs.reduce(function (m, i) { return Math.max(m, i.id); }, 0) + 1;
+  db.installs.push({ id: id, lic: lic, room: room, count: count });
+  save(); render();
+}
+function delInstall(id) {
+  db.installs = db.installs.filter(function (i) { return i.id !== id; });
+  save(); render();
+}
+function licName(id) {
+  var l = db.licenses.filter(function (x) { return x.id === id; })[0];
+  return l ? l.name : "?";
+}
+function pageInstalls() {
+  var opts = db.licenses.map(function (l) { return '<option value="' + l.id + '">' + esc(l.name) + "</option>"; }).join("");
+  var rows = "";
+  db.installs.forEach(function (i) {
+    rows += "<tr><td>" + esc(licName(i.lic)) + "</td><td>Класс " + esc(i.room) + "</td><td>" + i.count +
+      '</td><td class="admin-only"><button class="btn red small" onclick="delInstall(' + i.id + ')">Удалить</button></td></tr>';
+  });
+  var sum = "";
+  db.licenses.forEach(function (l) {
+    var inst = installed(l.id), pct = Math.min(100, inst / l.total * 100);
+    var color = inst > l.total ? "var(--bad)" : "var(--accent)";
+    sum += "<tr><td>" + esc(l.name) + "</td><td>" + inst + " из " + l.total + '</td><td style="width:50%"><div style="background:var(--grey);border-radius:6px;height:12px"><div style="background:' +
+      color + ";height:12px;border-radius:6px;width:" + pct + '%"></div></div></td></tr>';
+  });
+  return "<h1>Установки в классах</h1>" + inventoryQualityLink() +
+    '<div class="card admin-only"><h3>Добавить установку</h3><div class="row"><select id="iLic">' + opts + "</select>" +
+    '<input id="iRoom" placeholder="Класс (например, 101)" style="width:170px">' +
+    '<input id="iCount" type="number" min="1" placeholder="Кол-во копий" style="width:140px">' +
+    '<button class="btn" onclick="addInstall()">Добавить</button></div></div>' +
+    '<div class="card wrap"><h3>Загрузка лицензий</h3><table>' + sum + "</table></div>" +
+    '<div class="card wrap"><h3>Список установок</h3><table><tr><th>ПО</th><th>Где</th><th>Копий</th><th></th></tr>' + (rows || '<tr><td colspan="8">Записей не найдено</td></tr>') + "</table></div>";
+}
+
+// 4. Планирование бюджета
+function pageBudget() {
+  var months = db.budgetMonths, limit = new Date();
+  limit.setMonth(limit.getMonth() + months);
+  var rows = "", total = 0;
+  db.licenses.forEach(function (l) {
+    // продление: подписка, которая закончится в выбранный период (или уже закончилась)
+    if (l.type === "Подписка" && new Date(l.expires) <= limit) {
+      var cost = l.total * l.price;
+      total += cost;
+      rows += "<tr><td>" + esc(l.name) + "</td><td>Продление подписки</td><td>" + l.total + "</td><td>" + money(cost) + "</td></tr>";
+    }
+    // докупка: копий установлено больше, чем куплено
+    var extra = installed(l.id) - l.total;
+    if (extra > 0) {
+      total += extra * l.price;
+      rows += "<tr><td>" + esc(l.name) + "</td><td>Докупить лицензии</td><td>" + extra + "</td><td>" + money(extra * l.price) + "</td></tr>";
+    }
+  });
+  if (!rows) rows = '<tr><td colspan="4">Закупки не требуются</td></tr>';
+  return "<h1>Планирование бюджета</h1>" +
+    '<div class="card admin-only"><div class="row">Планировать на <input type="number" min="1" max="60" value="' + months +
+    '" style="width:80px" onchange="db.budgetMonths=Math.min(60,Math.max(1,Math.floor(Number(this.value)||12)));save();render()"> мес. вперёд</div></div>' +
+    '<div class="card wrap"><table><tr><th>ПО</th><th>Зачем</th><th>Кол-во</th><th>Сумма</th></tr>' + rows + "</table></div>" +
+    '<div class="card">Итого к закупке:<div class="total">' + money(total) + "</div></div>";
+}
+
+// ---------- Главная страница ----------
+// Список проблем (его используют и главная, и ассистент)
+function problems() {
+  var list = [];
+  db.licenses.forEach(function (l) {
+    var d = daysLeft(l), inst = installed(l.id);
+    if (d !== null && d < 0) list.push(l.name + ": лицензия истекла " + (-d) + " дн. назад");
+    else if (d !== null && d <= db.warnDays) list.push(l.name + ": истекает через " + d + " дн. (" + l.expires + ")");
+    if (inst > l.total) list.push(l.name + ": установлено " + inst + " копий, куплено " + l.total);
+  });
+  return list;
+}
+// Сумма закупок на выбранный период
+function budgetTotal() {
+  var limit = new Date();
+  limit.setMonth(limit.getMonth() + db.budgetMonths);
+  var total = 0;
+  db.licenses.forEach(function (l) {
+    if (l.type === "Подписка" && new Date(l.expires) <= limit) total += l.total * l.price;
+    var extra = installed(l.id) - l.total;
+    if (extra > 0) total += extra * l.price;
+  });
+  return total;
+}
+function pageHome() {
+  var p = problems();
+  var tiles = [[1, "📊 Обзор", "Предупреждения и сводка"], [2, "📄 Лицензии", "Сроки, цены, статусы"], [3, "🖥 Установки", "Копии по классам"], [4, "💰 Бюджет", "План закупок ПО"], [5, "🤖 Ассистент", "Ответы на вопросы по данным"]];
+  var html = '<div class="hero"><h1>Добро пожаловать, ' + esc(me) + '!</h1><p>Система учёта лицензий на специализированное ПО кафедры</p></div>';
+  html += '<div class="cards"><div class="kpi"><b>' + db.licenses.length + '</b><span>видов ПО в учёте</span></div>' +
+    '<div class="kpi ' + (p.length ? "r" : "") + '"><b>' + p.length + '</b><span>требуют внимания</span></div>' +
+    '<div class="kpi w"><b style="font-size:20px">' + money(budgetTotal()) + '</b><span>бюджет на ' + db.budgetMonths + ' мес.</span></div></div>';
+  html += '<div class="tiles">';
+  tiles.forEach(function (t) {
+    html += '<button class="tile" onclick="go(' + t[0] + ')"><b>' + t[1] + '</b>' + t[2] + '</button>';
+  });
+  return html + '</div>' + (typeof projectQualitySummary === 'function' ? projectQualitySummary() : '') + homeInsights();
+}
+
+function inventoryQualityLink() {
+  return '<div class="quality-inlinebar"><span>' + (location.protocol === 'file:' ? 'Данные текущего браузера' : 'Данные проекта · API + SQLite') + '</span><button class="btn small" onclick="go(6)">Проверить данные</button></div>';
+}
+
+// ---------- Копирование таблицы ----------
+function copyCsv() {
+  var rows = [["ПО", "Тип", "Куплено", "Установлено", "Цена", "Окончание"].map(csvCell).join(';')];
+  db.licenses.filter(function (l) { return !q || l.name.toLowerCase().indexOf(q) >= 0; }).forEach(function (l) {
+    rows.push([l.name, l.type, l.total, installed(l.id), l.price, l.expires || "-"].map(csvCell).join(';'));
+  });
+  try {
+    navigator.clipboard.writeText(rows.join("\n"))
+      .then(function () { alert("Таблица скопирована, её можно вставить в Excel"); })
+      .catch(function () { alert("Не удалось скопировать"); });
+  } catch (e) { alert("Не удалось скопировать"); }
+}
+
+// ---------- Ассистент ----------
+// Это ассистент на правилах: он ищет в вопросе ключевые слова и отвечает по данным программы
+var QUICK = ["Что скоро истекает?", "Сколько нужно денег на закупку?", "Где превышен лимит?", "Сколько всего лицензий?"];
+var chat = [{ who: "bot", text: "Здравствуйте! Я ассистент кафедры. Спросите про сроки лицензий, бюджет, установки, конкретное ПО (например, MATLAB) или класс (например, «что в классе 101»)." }];
+
+function answer(text) {
+  var t = text.toLowerCase();
+  // 1. вопрос про конкретное ПО
+  var lic = db.licenses.filter(function (l) { return t.indexOf(l.name.toLowerCase()) >= 0; })[0];
+  if (lic) {
+    var d = daysLeft(lic);
+    return lic.name + ": " + lic.type.toLowerCase() + ", куплено " + lic.total + ", установлено " + installed(lic.id) +
+      ", цена " + money(lic.price) + " за лицензию. " +
+      (d === null ? "Срок не ограничен." : "До окончания: " + d + " дн. (" + lic.expires + ").") + " Статус: " + status(lic).t + ".";
+  }
+  // 2. вопрос про класс
+  var m = t.match(/\d{2,4}/);
+  if (m && /класс|аудитор|кабинет|где/.test(t)) {
+    var inRoom = db.installs.filter(function (i) { return i.room === m[0]; });
+    if (!inRoom.length) return "В классе " + m[0] + " установок нет.";
+    return "В классе " + m[0] + ": " + inRoom.map(function (i) { return licName(i.lic) + " — " + i.count + " шт."; }).join(", ") + ".";
+  }
+  // 3. сроки, проблемы, превышение лимита
+  if (/истек|срок|заканч|предупре|проблем|внимани|превыш|лишн|лимит/.test(t)) {
+    var p = problems();
+    return p.length ? "Нужно обратить внимание:\n• " + p.join("\n• ") : "Проблем не найдено, все лицензии в порядке.";
+  }
+  // 4. бюджет
+  if (/бюджет|купить|закуп|стоим|деньг|сумм|затрат/.test(t)) {
+    return "На ближайшие " + db.budgetMonths + " мес. нужно " + money(budgetTotal()) + ". Подробный расчёт — в разделе «Бюджет».";
+  }
+  // 5. общая статистика
+  if (/сколько|всего|количеств/.test(t)) {
+    var total = 0, inst = 0;
+    db.licenses.forEach(function (l) { total += l.total; inst += installed(l.id); });
+    return "В учёте " + db.licenses.length + " видов ПО, всего лицензий: " + total + ", установлено копий: " + inst + ".";
+  }
+  return "Не совсем понял вопрос. Попробуйте: «что скоро истекает», «сколько нужно денег», «расскажи про MATLAB» или «что в классе 101».";
+}
+function sendMsg(text) {
+  var inp = byId("chatIn");
+  text = text || (inp ? inp.value.trim() : "");
+  if (!text) return;
+  chat.push({ who: "me", text: text });
+  chat.push({ who: "bot", text: answer(text) });
+  render();
+  if (byId("chatIn")) byId("chatIn").focus();
+}
+function pageAssistant() {
+  var msgs = chat.map(function (m) {
+    return '<div class="msg ' + m.who + '">' + esc(m.text).replace(/\n/g, "<br>") + "</div>";
+  }).join("");
+  var quick = QUICK.map(function (s, i) {
+    return '<button class="btn small" onclick="sendMsg(QUICK[' + i + '])">' + s + "</button>";
+  }).join(" ");
+  return "<h1>🤖 Ассистент</h1>" +
+    '<div class="card"><div id="chatBox" class="chat">' + msgs + "</div>" +
+    '<div class="row" style="margin-bottom:10px">' + quick + "</div>" +
+    '<div class="row"><input id="chatIn" placeholder="Задайте вопрос..." style="flex:1;min-width:200px" onkeydown="if(event.key===\'Enter\')sendMsg()">' +
+    '<button class="btn" onclick="sendMsg()">Отправить</button></div></div>';
+}
+
+function homeInsights(){
+ var upcoming=db.licenses.filter(function(l){return !!l.expires;}).sort(function(a,b){return a.expires.localeCompare(b.expires);}).slice(0,4);
+ var rows=upcoming.map(function(l){var d=daysLeft(l),st=status(l);return '<tr><td><b>'+esc(l.name)+'</b></td><td>'+l.expires+'</td><td><span class="tag '+st.c+'">'+(d<0?'Просрочено':d===0?'Сегодня':'Через '+d+' дн.')+'</span></td><td>'+money(l.total*l.price)+'</td></tr>';}).join('');
+ var capacity=db.licenses.map(function(l){var used=installed(l.id);return '<tr><td><b>'+esc(l.name)+'</b></td><td>'+used+' / '+l.total+'</td><td><span class="tag '+(used>l.total?'bad':'ok')+'">'+(used>l.total?'Сверх лимита: '+(used-l.total):'Свободно: '+(l.total-used))+'</span></td></tr>';}).join('');
+ return '<div class="insights"><section class="card wrap"><h3>Календарь продлений</h3><p class="hint">Ближайшие сроки и стоимость продления всех мест. Просроченные подписки — в начале списка.</p><table><tr><th>ПО</th><th>Окончание</th><th>Срок</th><th>Продление</th></tr>'+(rows||'<tr><td colspan="4">Подписок пока нет</td></tr>')+'</table><button class="btn small" onclick="go(4)">Открыть бюджет →</button></section><section class="card wrap"><h3>Резерв лицензий</h3><table><tr><th>ПО</th><th>Занято / всего</th><th>Резерв</th></tr>'+(capacity||'<tr><td colspan="3">Добавьте ПО для расчёта</td></tr>')+'</table><button class="btn small" onclick="go(3)">Открыть установки →</button></section></div>';
+}
+function toggleTheme(){var current=document.documentElement.dataset.theme;var dark=current?current==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;var theme=dark?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('lic_theme',theme);}catch(e){}}
+function setLayout(layout){document.documentElement.dataset.layout=layout;var labels={auto:'Вид: Авто',mobile:'Вид: Телефон',desktop:'Вид: Компьютер'};byId('layoutToggle').textContent=labels[layout];try{localStorage.setItem('lic_layout',layout);}catch(e){}}
+function cycleLayout(){var modes=['auto','mobile','desktop'];var current=document.documentElement.dataset.layout||'auto';setLayout(modes[(modes.indexOf(current)+1)%modes.length]);}
+function csvCell(v){var t=String(v);if(/^[\s\uFEFF]*[=+@\-]/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
+function downloadCsv(){
+ var rows=[['ПО','Тип','Куплено','Установлено','Цена, ₸','Окончание','Статус']];
+ db.licenses.filter(function(l){return !q||l.name.toLowerCase().indexOf(q)>=0;}).forEach(function(l){rows.push([l.name,l.type,l.total,installed(l.id),l.price,l.expires||'Бессрочно',status(l).t]);});
+ var blob=new Blob(['\ufeff'+rows.map(function(r){return r.map(csvCell).join(';');}).join('\r\n')],{type:'text/csv;charset=utf-8;'});var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='licenses-'+dayOffset(0)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+try{var layout=localStorage.getItem('lic_layout');if(layout==='mobile'||layout==='desktop')setLayout(layout);else setLayout('auto');}catch(e){setLayout('auto');}
+try{var theme=localStorage.getItem('lic_theme');if(theme==='dark'||theme==='light')document.documentElement.dataset.theme=theme;}catch(e){}
+// ---------- Запуск ----------
+if (location.protocol === "file:") load();
+byId("fPass2").addEventListener("keydown", function (e) { if (e.key === "Enter") submitAuth(); });
+byId("fPass").addEventListener("keydown", function (e) { if (e.key === "Enter") submitAuth(); });
+try {
+  var saved = sessionStorage.getItem("lic_user");
+  if (location.protocol === "file:" && saved) showApp(saved);
+} catch (e) {}
+</script>
+<script src="lab8-results.js"></script>
+<script src="lab8.js"></script>
+<script src="server.js"></script>
+<script src="i18n.js"></script>
+<script src="footer.js"></script>
+</body>
+</html>

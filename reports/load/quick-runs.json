@@ -1,0 +1,39 @@
+{
+  "mode": "quick",
+  "started_at": "2026-11-19T05:26:12.115972+00:00",
+  "host": "http://127.0.0.1:61770",
+  "requested_pid": 16396,
+  "server_pid": 29432,
+  "process_resolution": "descendant listener (launcher resolved)",
+  "server_process": "python.exe",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "logical_cpus": 12,
+  "python": "3.13.1",
+  "cpu_definition": "Server process CPU; 100% equals one fully used logical core",
+  "memory_definition": "Server process resident set size (RSS), MiB",
+  "wait_time_seconds": [
+    0.5,
+    1.5
+  ],
+  "runs": [
+    {
+      "users": 5,
+      "duration_seconds": 10,
+      "label": "quick-users-5",
+      "started_at": "2026-11-19T05:26:12.172178+00:00",
+      "status": "completed",
+      "finished_at": "2026-11-19T05:26:23.184497+00:00",
+      "wall_seconds": 11.012,
+      "exit_code": 0,
+      "stats_csv": "quick-users-5_stats.csv",
+      "resources_csv": "quick-users-5-resources.csv",
+      "html_report": "quick-users-5.html",
+      "log": "quick-users-5.log",
+      "measurement_errors": [],
+      "observed_max_users": 5,
+      "successful_logins": 5,
+      "request_count": 43
+    }
+  ],
+  "finished_at": "2026-11-19T05:26:23.185539+00:00"
+}

@@ -1,0 +1,51 @@
+name: Lab 8 quality checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          for file in *.js; do node --check "$file"; done
+      - name: Run isolated HTTP, database and security tests
+        run: >-
+          python -m pytest -v --junitxml=reports/junit.xml
+          --html=reports/tests.html --self-contained-html
+          --cov=app --cov=backend --cov-report=term-missing
+          --cov-report=html:reports/coverage --cov-report=xml:reports/coverage.xml
+      - name: Run static security analysis
+        if: always()
+        shell: bash
+        run: |
+          targets=(app.py)
+          if [ -d backend ]; then targets+=(backend); fi
+          python -m bandit -r "${targets[@]}" -ll -f json -o reports/bandit.json
+      - name: Preserve UTF-8 paths in portable pytest HTML
+        if: always()
+        run: python scripts/fix_pytest_html.py
+      - name: Upload verification results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab8-quality-results
+          path: reports/
+          if-no-files-found: error

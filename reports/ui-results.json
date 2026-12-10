@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "checks": [
+    "Admin signs in through UI",
+    "UI creates license via API and SQLite",
+    "Session and persisted record survive reload; edit works",
+    "UI deletes license",
+    "Queued settings changes persist the latest value",
+    "HTML output escapes markup; CSV neutralizes formula-like cells",
+    "Lab8 interface switches between Russian, Kazakh and English",
+    "Lab8 page renders at desktop and mobile widths",
+    "Saved report opens inside the current project page",
+    "Registration produces a viewer; mutation controls hidden",
+    "Original file:// demo and Lab8 navigation still work",
+    "Pytest HTML report renders from a Cyrillic file path"
+  ],
+  "javascript_errors": []
+}
